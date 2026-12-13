@@ -1,190 +1,186 @@
 ---
 name: exampass
-description: 将课程资料（PPT/Word/PDF）按章节生成知识清单和交互式章节测试，帮助高效期末复习。
+description: 将课程资料（PPT/Word/PDF）按章节生成知识清单+原始PPT对照+自测答案+交互式章节测试，帮助高效期末复习。
 ---
 
-# ExamPass Assistant
+## 命令路由
 
-## 执行流程
+检查 `args`：
+- `"update"` → 技能更新。
+- `"final"` 或 `"final "` 开头 → 出题，详见 `exampass-final.md`。
+- `"graph"` 或 `"graph "` 开头 → 知识图谱，详见 `exampass-graph.md`。
+- `"grade"` 或 `"批改"` 开头 → **AI批改**（下面）。
+- 其他 → **默认流程**（下面）。
 
-### 第一步：提取（~30s）
+> 你需要阅读的文件：`agents/skeleton-agent.md`、`agents/notes-agent.md`、`agents/item-agent.md`（每个的 Part 4 是实际 prompt）。写作规范在 `exampass-writing.md`（需要时读）。
+
+---
+
+## 默认流程
+
+每章产出**一个合并页 HTML**：顶部 tab「📖 知识清单 | 📝 章节测试」。知识清单含右侧 PPT 对照栏（整页渲染图+原文）、目录、四色标签、易错 blockquote、折叠自测答案。章节测试交互答题+一键批改。
+
+### Phase 0 · 提取
+
 ```bash
-python scripts/run_exampass.py <目标目录>
-```
-扫描目录、提取 PPTX/DOCX/PDF 的文字、表格、图片。**图片处理见下方「图片识别与平台适配」。**
-
-### 第二步：确认模式
-询问用户选择**三种模式之一**（默认「平衡」）：
-
-| 模式 | 知识清单风格 | 适用人群 |
-|------|------------|---------|
-| **考试** | 只列干货知识点（`.kp` 为主，极少 `.exp`），公式+结论+考点标签，删掉所有铺垫和推导过程，目标是最快过考试 | 临考突击 |
-| **平衡** | 知识点 + 配套解释说明（`.kp` + `.exp` 双色），每个概念回答「是什么/为什么/怎么用」 | 常规复习（默认） |
-| **深度学习** | 把原理讲透：每个概念都有直觉类比、动机推演、数学推导、横向对比、易错辨析，解释得既直观又专业，像一本写得好的教科书 | 想真正学懂 |
-
-### 第三步：深度分析与生成（Claude）
-Claude 读取 `_extraction_bundle.json`，按所选模式深度理解内容，调用模板引擎渲染 HTML。
-
-### 第四步：打开
-浏览器打开 HTML。Ctrl+P 打印为 PDF。
-
-## 图片识别与平台适配
-
-不同 AI 编程平台（Claude Code / Codex / OpenClaw 等）背后的模型能力不同。**关键风险：非多模态模型读不了图片**，会丢失 PPT 里的图表、公式截图、示意图。处理策略：
-
-1. **多模态模型（如 Claude）**：直接把提取的图片作为视觉输入分析，图表内容融入知识清单。
-2. **非多模态模型**：调用 OCR/文档解析插件把图片转成文字再喂给模型。优先级：
-   - **MinerU**（推荐）：`pip install magic-pdf` 或调用 MinerU skill，对学术 PDF 的公式、表格、图表识别最好
-   - **PaddleOCR / Tesseract**：通用 OCR 兜底
-   - `scripts/run_exampass.py` 已提取图片到临时目录，可接入上述任一后端
-3. **判断逻辑**：脚本检测 `_extraction_bundle.json` 中 `images` 字段非空且当前模型非多模态时，提示用户启用 MinerU/OCR 后端。
-
-平台调用差异（命令行入口一致，仅环境变量/路径不同）：
-- **Claude Code**：`python scripts/run_exampass.py <dir>`，多模态直读图片
-- **Codex / OpenClaw**：同命令，若模型非多模态则先跑 MinerU 预处理生成 `*_ocr.txt` 再分析
-
-## 内容质量要求（核心）
-
-### 根本原则：把逻辑嚼碎了喂给用户
-
-PPT 的问题是：信息碎片化、逻辑跳跃、缺少因果链。知识清单要做的不是"提炼要点"，而是**重构叙事**——把 PPT 里分散在 72 张幻灯片的信息，重组成一条清晰的逻辑链：**"因为遇到了什么问题 → 所以提出了什么方法 → 方法的核心思想是什么 → 具体怎么做 → 有什么局限 → 怎么改进"**。
-
-### 三种模式的写作差异
-
-| 维度 | 考试模式 | 平衡模式 | 深度学习模式 |
-|------|---------|---------|------------|
-| `.kp` 知识点 | 全部用，密集罗列 | 用，作扫读锚点 | 用，但融入叙事 |
-| `.exp` 解释 | 几乎不用 | 每个知识点配 1-2 句 | 大段展开，类比+推导 |
-| 公式 | 只给结论公式 | 公式+一句话解释 | 公式+推导过程+物理意义 |
-| 类比/举例 | 无 | 关键处 1 个 | 每个概念都有 |
-| 篇幅 | 最短 | 中等 | 最长（可比平衡长 2-3 倍） |
-| blockquote 易错 | 保留（考点） | 保留 | 保留+扩展辨析 |
-
-三种模式都保留：H2/H3 结构、四色重要程度标签、目录、考点标注。区别只在解释的**深度和篇幅**。
-
-### knowledge_body 写作规范（平衡/深度模式）
-
-**每个概念必须回答三个问题**：
-1. **是什么**（定义，一句话）
-2. **为什么**（动机，解决了什么问题/为什么需要它）
-3. **怎么用/注意什么**（关键细节，易错点）
-
-**结构要求**：
-- 只写 H2/H3，引擎自动加 H1 + 目录
-- 每个 H2 章节开头用 1-2 句话概括本章要解决的核心问题
-- 公式后紧跟文字解释，说明每个符号的含义和直觉理解
-- 对比概念必须配表格
-- 每个 H3 结尾标注重要程度标签
-
-**重要程度标签**（四色 CSS class）：
-| 标签 | CSS class | 含义 |
-|------|-----------|------|
-| 必考 | `tag-must` | 综合题/问答题核心，必须能默写+推导 |
-| 重点 | `tag-key` | 简答题高频，必须理解+能用自己的话解释 |
-| 高频 | `tag-freq` | 选择/判断常考，记住关键区别即可 |
-| 了解 | `tag-info` | 知道名字和作用，不考细节 |
-
-**易错点标注**：容易混淆或考试常设陷阱的地方，用 blockquote 单独标出：
-```html
-<blockquote>易错：XXX 和 YYY 的区别不在于 A，而在于 B。考试常见陷阱是...</blockquote>
+cd <skill目录>
+python scripts/run_exampass.py <课程目录>
 ```
 
-**公式规范**：
-- 独立公式用 `$$...$$`，行内用 `$...$`
-- 每个公式必须附带文字解释：这个公式在算什么？怎么算？为什么这样算？
-- 关键公式用 blockquote 重复强调
+产 `.epa_work/chapter_manifest.json` + 每章 `chapters/<章名>/_extraction_bundle.json`。manifest 的每个条目有 `source_files`（该章源 PDF 绝对路径）。
 
-**知识点 vs 解释的双色标注**：
-- 核心概念、定义、公式用 `<span class="kp">...</span>` 包裹（黑色加粗，扫读锚点）
-- 解释性文字、动机说明、举例用 `<span class="exp">...</span>` 包裹（浅灰色细体，辅助阅读）
-- 例：`<span class="kp">束搜索每步保留 K 个最优前缀</span><span class="exp">——因为贪婪搜索没有后悔药，选错回不去</span>`
+### Phase 1 · 骨架
 
-**箭头用 `--&gt;`，引号用「」**，不使用 Unicode 特殊字符
+读 `agents/skeleton-agent.md` Part 4。核心规则：
+- 读 manifest + 每章 bundle 的 merged_text 了解内容
+- 输出 `knowledge_skeleton.json`：`{title, chapters:[{id:"ch1",label:"章名",kcs:[{id,label,type:"fact|concept|procedure|principle",importance:"must|key|freq|info",deps:[],is_hub:bool,source_refs:["PDF名/页码范围"]}]}]}`
+- **source_refs 页码必须真实**（不能超过 PDF 实际页数；先确认 PDF 页数再写页码）
+- 再写切片：`slices/<章id>_skeleton.json` + `slices/<章id>_extract.json`
 
-### 内容深度示例
+### Phase 2 · 笔记 + 题目（每章并行）
 
-错误写法（太浅）：
-```html
-<h3>束搜索</h3>
-<p>每步保留K个最优前缀。K=1退化为贪婪搜索。通常K=3~10。</p>
+**笔记 Agent prompt（精简）**：
+
+```
+你是讲解设计师。读 [骨架切片路径] 和 [提取切片路径]。
+为每个知识组件写一段讲解，输出到 [.epa_work/notes/<章id>.html]。
+
+规则：
+1. 叙事弧：Hook（一句话场景/谜题）→ TL;DR（<div class="tldr">粗体一句话结论</div>）→ Why → What → How → Checkpoint自测（<div class="checkpoint">问题<details class="cp-answer"><summary>参考答案</summary>答案</details></div>）
+2. 核心概念包 <span class="kp">…</span>，解释包 <span class="exp">…</span>
+3. 每个H3末尾标四色标签（中文："必考""重点""高频""了解"），class用 tag-must/tag-key/tag-freq/tag-info
+4. 易错用 <blockquote>易错：…</blockquote>
+5. 公式 $$…$$ 或 $…$，引号用「」，箭头 --&gt;
+6. 每个H2/H3末尾加 <span data-slides="页码"></span>（从 source_refs 取该KC的起始页码）
+7. 只写H2/H3，不写H1。不要输出 <!DOCTYPE>/<html>/<head>/<style>/<body> 标签——只输出 body 内部片段
+8. 每个概念必答"是什么/为什么需要它/怎么用"
 ```
 
-正确写法（嚼碎了）：
-```html
-<h3>束搜索 <span class="tag-must">必考</span></h3>
-<p><strong>动机</strong>：贪婪搜索每步只选概率最大的词，但「每步最优」不等于「整句最优」。比如第一步选了词A后，后面无论选什么词组合起来都很别扭——但贪婪搜索没有后悔药，选错了就回不去了。</p>
-<p><strong>核心思想</strong>：别急着只留一个最好的，多留几个备选。每步保留 $K$ 个最可能的前缀序列，最后从 $K$ 个完整序列中选最好的。</p>
-<p><strong>算法细节</strong>：第1步从 $|V|$ 个词中选概率最高的 $K$ 个。后续每步：当前 $K$ 个前缀各扩展 $|V|$ 个可能词，产生 $K\\cdot|V|$ 个候选，从中选 $K$ 个最优。复杂度 $O(K\\cdot|V|)$ 每步。</p>
-<p><strong>K 的选择</strong>：$K=1$ 退化为贪婪。$K$ 越大搜索越全面，但计算量线性增长。通常 $K=3\\sim10$，翻译任务常用 $K=4\\sim6$。</p>
-<blockquote>易错：束搜索是启发式方法，不能保证找到全局最优序列。考试常考判断题——说「束搜索保证全局最优」是错的。</blockquote>
+**题目 Agent prompt（精简）**：
+
+```
+你是命题专家。读 [骨架切片路径] 和 [提取切片路径]。
+为该章出一套题目，输出到 [.epa_work/questions/<章id>.json]。
+
+规则：
+1. 题型按学科选——算法课必须包含 calc 和 code，文科不出 calc/code
+2. 题量：每个KC至少1题，枢纽概念至少2题。整章≥8题
+3. choice：4个选项，正确答案 A/B/C/D 均匀分布（各字母次数差≤1），干扰项对应真实误解
+4. 文本里不等号用 &lt; 和 &gt; 或 $...$，禁止裸 <
+5. JSON字符串内引号用「」，禁止裸 "
+6. 每题含 kc_id/cognitive_level(remember|understand|apply|analyze)/difficulty(basic|medium|hard)
+7. 写完用 json.loads() 自检
+
+JSON结构：{"chapter_id":"chX","questions":[{"type":"choice|tf|fill|calc|code|short","points":N,"kc_id":"kcX.Y","question":"...","options":["A","B","C","D"],"answer":0,"explanation":"...","cognitive":"...","difficulty":"...","pitfall":"..."}]}
+对于 tf（判断）题：answer: true 表示命题正确（正确），answer: false 表示命题错误（错误）。禁止对 tf 题使用数字 0/1 —— 只用布尔值 true/false。
 ```
 
-### questions 题目编写规范
+> 以上 prompt 中的文件路径：骨架切片在 `.epa_work/slices/<章id>_skeleton.json`，提取切片在 `.epa_work/slices/<章id>_extract.json`。笔记写入 `.epa_work/notes/<章id>.html`，题目写入 `.epa_work/questions/<章id>.json`。
+> 
+> 如果你自己能逐章写完（不调子Agent），**直接写就行**——质量优先，不要为了并行而并行。如果起子Agent，确保每个子Agent只拿自已那章的切片，不要读整个 bundle。
 
-**支持的题型**（`type` 字段）：
+### Phase 3 · 评审+修订（可选）
 
-| type | 题型 | 批改方式 | options 字段 | answer 字段 |
-|------|------|---------|------------|------------|
-| `choice` | 单选 | 自动 | `["选项A内容",...]`（不带ABC前缀） | 正确项索引 `0` 或 `"A"` |
-| `multi` | 多选 | 自动（少选给部分分） | 同上 | `[0,2]` 或 `["A","C"]` |
-| `tf` | 判断 | 自动 | `[]`（留空） | `0`(正确)/`1`(错误) 或 `true`/`false` |
-| `fill` | 填空 | 自动（题干用 `____` 标记空位） | `[]` | `"答案"` 或 `["同义词"]` 或 `[["空1","空1同义"],["空2"]]` |
-| `short` | 简答 | 显示参考答案 | `[]` | `-1` |
-| `calc` | 计算题 | 显示参考答案 | `[]` | `-1` |
-| `code` | 代码题（等宽深色输入框） | 显示参考答案 | `[]` | `-1` |
-| `essay` | 问答 | 显示参考答案 | `[]` | `-1` |
-| `comprehensive` | 综合题 | 显示参考答案 | `[]` | `-1` |
+如果时间允许，可以起 reviewer-agent + solver-agent 逐章审查。但**不是必须的**——如果 Phase 2 的笔记和题目已经认真写了，跳过评审直接渲染也没问题。
 
-### 题型按学科自动选择（重要）
+### Phase 4 · 渲染
 
-题型**不是固定的**。Claude 先判断学科类型，再决定出哪些题型——数学才出计算题，编程课才出代码题，语文绝不出代码题。判断依据是提取内容里的关键词（公式/代码块/定理 vs. 文学/历史/概念）。
+```bash
+python scripts/render_chapters.py <课程目录> full
+```
 
-| 学科类型 | 典型特征 | 主力题型 | 不出的题型 |
-|---------|---------|---------|-----------|
-| **数学 / 物理 / 工程** | 大量公式、定理、求解 | choice + fill + **calc** + comprehensive | code（除非含编程内容） |
-| **计算机 / 编程** | 代码块、算法、API | choice + multi + **code** + calc + short | —— |
-| **理论计算机 / AI 理论**（如本例深度学习） | 公式推导 + 算法实现 | choice + tf + short + **calc** + **code** + essay + comprehensive | —— |
-| **文科 / 语文 / 历史 / 政治** | 概念、论述、记忆 | choice + tf + **fill** + short + **essay** + comprehensive | **calc、code 不出** |
-| **外语** | 词汇、语法、翻译 | choice + fill + short + essay | calc、code 不出 |
-| **生物 / 化学 / 医学** | 概念 + 部分计算 | choice + multi + fill + short + 少量 calc + essay | code（除非生信） |
+这会把每章的 PDF **全部页**渲染成图贴进右栏（`full` 密度 = PPT 对照栏放全部原页）。如果文件太大想只放重点页，把 `full` 改成 `key`。渲染输出在 `<课程目录>/EPA/`，每个章一个 HTML 合并页。
 
-**默认题量**（100 分，按上表筛选后分配）：选择 20 + 判断 10 + 填空 10 + 简答/计算/代码（按学科取 2-3 类，共 30）+ 问答 + 综合 20。**没把握就只出通用题型（choice/tf/fill/short/essay/comprehensive），宁可不出 calc/code 也不要张冠李戴。**
+浏览器打开 EPA/ 下任意 HTML 即可使用。
 
-**编写要求**：
-- 题干不加编号，选项不加 A/B/C/D 前缀（模板自动添加）
-- choice/multi：干扰项基于常见错误理解设计，有真实迷惑性
-- fill：题干在空位处写 `____`（≥2 个下划线），多空按顺序对应
-- calc：题干给完整已知条件，explanation 含完整解题步骤 + 评分要点
-- code：题干说明输入输出，explanation 给参考代码（用 `<pre><code>...</code></pre>` 包裹）+ 关键点说明
-- essay/comprehensive：需要跨概念串联，考察逻辑链条
+---
 
-**题目 explanation 格式**：
+## AI批改流程
+
+`args` 形如 `"grade <JSON路径>"` 或 `"批改 <JSON路径>"`。
+
+**读取 answers JSON**（由交互式测试页的「AI一键批改」按钮生成，默认下载到下载文件夹）：
 ```json
 {
-  "type": "calc", "points": 8,
-  "question": "已知 d_k=64，Q·K 点积的方差约为多少？为什么要除以 sqrt(d_k)？",
-  "answer": -1,
-  "explanation": "<strong>解</strong>：方差约为 d_k=64。<br><br><strong>步骤</strong>：(1) ... (2) ...<br><br><strong>评分要点</strong>：方差结论 3 分，缩放原因 5 分。",
-  "pitfall": "常见错误：误以为缩放是为了归一化。"
+  "chapter": "数据结构 - 第3章",
+  "saved_at": "2026-06-25T14:30:00",
+  "questions": [
+    {
+      "index": 0, "type": "tf", "question": "...",
+      "options": null, "correct_answer": true,
+      "user_answer": 0, "points": 2,
+      "explanation": "...", "kc_id": "kc3.1", "images": []
+    }
+  ]
 }
 ```
 
-代码题示例：
-```json
-{
-  "type": "code", "points": 10,
-  "question": "用 PyTorch 实现缩放点积注意力 scaled_dot_product_attention(Q, K, V)。",
-  "answer": -1,
-  "explanation": "<strong>参考代码</strong>：<pre><code>import torch, math\ndef attn(Q,K,V):\n    d_k = Q.size(-1)\n    s = Q @ K.transpose(-2,-1) / math.sqrt(d_k)\n    w = torch.softmax(s, dim=-1)\n    return w @ V</code></pre><strong>关键点</strong>：转置 K、除以 sqrt(d_k)、最后一维 softmax。",
-  "pitfall": "易错：softmax 维度选错；忘记缩放。"
+**Step 1 · 客观题自动批改**（choice / multi / tf / fill）：
+- 按与 `test_js_template.js` 相同的逻辑（`tfAnswerIndex`/`choiceAnswerIndex`/`normText`）比对答案
+- 得分：全对=满分，多选部分正确=按比例，填空按空批
+
+**Step 2 · 主观题 AI 批改**（short / calc / code / essay / comprehensive）：
+- 每题：读题目 + 用户作答 + 分析 `images`（如有）
+- 给出 0～满分的得分和简短批改评语
+- 参考 `explanation` 字段提供标准解析
+
+**Step 3 · 统计**：
+- 计算 total_score / objective_score / subjective_score
+- 按 kc_id 分组求每个知识点的掌握度（得分/满分）
+
+**Step 4 · 生成报告**：
+
+```python
+from scripts.template_engine import save_grade_report_html
+import os, json
+from datetime import datetime
+
+# 构造 grade_data（见 save_grade_report_html 文档）
+grade_data = {
+    "chapter": answers["chapter"],
+    "submitted_at": answers["saved_at"],
+    "graded_at": datetime.now().isoformat(),
+    "grade_count": 1,   # 根据已有批改报告数量+1
+    "total_score": ...,
+    "max_score": ...,
+    "objective_score": ..., "objective_max": ...,
+    "subjective_score": ..., "subjective_max": ...,
+    "results": [...],  # 每题: index/type/question/options/user_answer/correct_answer/score/max_points/verdict/comment/explanation/kc_id/images
+    "kc_mastery": {...},  # kc_id → {label, score, max, pct}
+    "wrong_questions": [...]  # wrong/partial 题的 index 列表
 }
+
+# 输出到 answers JSON 所在目录
+json_dir = os.path.dirname(json_path)
+ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+ch = answers["chapter"].replace(" ", "_").replace("/", "_")[:30]
+out_path = os.path.join(json_dir, f"{ch}_批改_{ts}.html")
+save_grade_report_html(grade_data, out_path)
+print(f"报告已生成：{out_path}")
 ```
 
-## 常见错误及避免方法
+**判断 grade_count**：扫描同目录下 `*_批改_*.html` 文件数量 + 1。
 
-1. **Python 内联代码过长** → 写成 .py 文件执行
-2. **`$$` 内的 `\\text`** → Python 字符串中写成 `\\\\text`
-3. **中文引号被转义** → 使用「」替代 ""
-4. **Unicode `→` 导致 SyntaxError** → 使用 `--&gt;`
-5. **题目 explanation 中的 `$`** → JSON 内无需转义
-6. **空 options 的 tf 题** → `"options": []`，模板自动显示「正确」「错误」
+**注意**：某些 tf 题的 `correct_answer` 字段可能存在数据问题（答案填反了），批改时如果确认 `correct_answer` 与 `explanation` 矛盾，以 `explanation` 为准，并在 `comment` 中注明"数据可能有误，请复核"。
+
+---
+
+## 技能更新
+
+运行 `/exampass update` 时执行：
+
+```powershell
+$SkillDir = "$env:USERPROFILE\.claude\skills\exampass"
+Push-Location $SkillDir
+git fetch origin master 2>&1
+$Behind = [int](git rev-list --count HEAD..origin/master 2>&1)
+Write-Host "落后 origin/master：$Behind 个提交"
+if ($Behind -eq 0) { Write-Host "已是最新！"; Pop-Location; return }
+$Status = git status --porcelain
+if ($Status) { git stash push --include-untracked -m "exampass-update-$(Get-Date -Format yyyyMMdd-HHmmss)" }
+git pull origin master
+git stash pop 2>$null
+pip install -r requirements.txt
+Write-Host "更新完成"; git log --oneline -5
+Pop-Location
+```

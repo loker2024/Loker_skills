@@ -1,29 +1,37 @@
-# ExamPass Assistant
+# ExamPass Assistant <sup>v2.0</sup>
 
-**把课堂讲义变成考试利器。** 一键将 PPT、Word、PDF 课件转化为结构化知识清单和交互式测试题。
+**Turn lecture slides into exam-ready study materials.**
 
-> [English](./README_EN.md)
+> [中文](./README_CN.md)
+
+> 🎉 **What's new in v2.0** — Notion-style **original-PPT cross-reference** beside every note, a **combined page** (notes + quiz in one file with top tabs), **self-test answers**, **mock-exam from a real past paper**, smarter pedagogy (Hook → TL;DR → Why → What → How → self-check), a 2× faster streaming pipeline, and a pile of rendering-robustness fixes verified with real-browser screenshots. See the [v2.0 changelog](#v20-changelog).
 
 ---
 
-### 适用场景
+### What is this
 
-| 角色 | 用途 |
-|------|------|
-| 大学生 | 上传课程 PPT/讲义，自动生成知识清单 + 交互式章节测试（选择+一键批改+逐题解析），高效通过期末考试 |
-| 授课教师 | 课件一键转化为结构化知识总结，自动生成配套习题+答案解析，直接用于课堂教学或课后作业 |
-| 考研/考证 | 参考书 PDF 转为精简知识清单，配合自测题检验掌握程度 |
+An AI-powered exam prep assistant. Drop in lecture PPTs, Word handouts, or PDF readings — it generates:
 
-### 核心功能
+- **Knowledge Guides** — structured review notes with MathJax formulas, dual-color highlighting (key points in bold black, explanations in lighter gray), priority tags (must-know / key / frequent / info), an auto table of contents, a **Hook → TL;DR → Why → What → How → self-check** narrative arc, and **collapsible self-test answers**
+- **Original-PPT Cross-Reference** *(new in v2.0)* — a Notion-style right rail pins the rendered slide pages + their original text next to each note, so you can review the source without missing anything; click a heading's `[页N]` chip and the rail scrolls to that slide; choose density (all pages / key pages / none)
+- **Combined Page** *(new in v2.0)* — knowledge list and interactive quiz in **one HTML** with top tabs (📖 Notes | 📝 Quiz)
+- **Interactive Chapter Quizzes** — click to answer, one-click grading, per-question correct/incorrect badges, detailed explanations, and common-mistake warnings. 9 question types incl. calc and code — automatically chosen by subject
+- **Knowledge Graph** — interactive left-root/right-leaf tree with dependency dashed lines, hub-concept stars, hover tooltips, persistent inline note cards (text + paste images), draggable column split, search, and zoom
+- **Mock Final / Mock-from-Past-Paper** — full exam with answer key, blueprint scoring exactly 100 points; `mock --ref <real exam>` analyzes a past paper's style and writes brand-new questions in the same shape
 
-- 支持 PPTX / DOCX / PDF，递归扫描目录，按章节自动分组
-- 提取文字、表格、图片（Claude 多模态分析）
-- 生成**知识清单 HTML**：MathJax 公式完美渲染，双色标注（知识点黑色加粗 + 解释浅灰细体），重点分级标签（必考/重点/高频/了解），自动目录导航
-- 生成**交互式章节测试 HTML**：28 题 100 分，点击选项→一键批改→逐题显示正确/错误+详细解析+易错提醒
-- 分析结果自动缓存，同目录再次运行秒级出结果
-- 浏览器打开即用，Ctrl+P 打印为 PDF
+Open in any browser. Ctrl+P to print as PDF. MathJax renders formulas perfectly. Responsive down to mobile.
 
-### 快速开始
+### Why
+
+The universal pain of finals week: scattered lecture files, no clear sense of exam priorities, no reliable practice questions.
+
+ExamPass reads your course materials with Claude, extracts key concepts with logical narratives, and generates self-grading quizzes. Students use it to study smarter. Instructors use it to create exercises and assignments in seconds.
+
+### Supported Formats
+
+PPTX · DOCX · PDF (with image recognition via multimodal analysis)
+
+### Quick Start
 
 ```bash
 git clone https://github.com/WUBING2023/ExamPass-Assistant.git
@@ -31,91 +39,140 @@ cd ExamPass-Assistant
 pip install -r requirements.txt
 ```
 
-### 使用方法
+### Commands
 
-#### 生成章节知识清单 + 测试题
+| Command | Description |
+|---------|-------------|
+| `/exampass <dir>` | **Default pipeline** — per chapter: notes (with the **PPT cross-reference rail on by default**) + interactive quiz, in one combined page |
+| `/exampass graph <dir>` | **Knowledge graph** — interactive left-right tree with dependency edges, hub stars, inline note cards, draggable split, search & zoom |
+| `/exampass final <dir> [--ref <past exam>] [--chapter <ch>]` | **Exam generator** — smart question-type selection (analyzes the course, not a fixed template); `--ref` imitates a real past paper's style; `--chapter` does a single chapter |
+| `/exampass update` | Pull latest features, fixes, and dependencies from GitHub |
 
-在课程目录下调用 `/exampass`，自动扫描子文件夹、提取内容、深度分析、生成 HTML。
+> v2.0 streamlined the commands: `fast` is gone (the default is already fast), and `mock` folded into `final --ref`. The PPT cross-reference rail, previously an opt-in flag, is now **on by default**.
 
-```
-课程/
-├── 第一章-绪论/
-│   ├── 课件.pptx
-│   └── 讲义.pdf
-├── 第二章-基础/
-│   └── lecture.pdf
-```
+### Multi-Agent Pipeline (default)
 
-每个章节生成：
-- `知识清单.html` — 结构化复习资料（逻辑链完整、双色扫读、公式完美）
-- `章节测试.html` — 交互式自测（可选可批改、逐题解析）
+The default `/exampass` command orchestrates 5 specialized sub-agents:
 
-#### 在代码中调用
+| Phase | Agent | Output |
+|-------|-------|--------|
+| 0. Extract | `run_exampass.py` | per-chapter `_extraction_bundle.json` + `chapter_manifest.json` |
+| 1. Skeleton | `skeleton-agent` | `knowledge_skeleton.json` (chapter → KC DAG) + per-chapter slices |
+| 2. Create | `notes-agent` + `item-agent` (parallel per chapter) | `notes/chN.html` + `questions/chN.json` |
+| 3. Review/Revise | `reviewer-agent` + `solver-agent` (streaming per chapter) | diagnostics → targeted revision |
+| 4. Render | `template_engine` | combined page (notes + quiz) per chapter |
+
+All intermediate artifacts land in `.epa_work/`. The orchestrator (main Claude) only schedules — content is produced by sub-agents following agent cards in `agents/`.
+
+### Use in Your Own Code
 
 ```python
-from scripts.template_engine import save_knowledge_html, save_test
+from scripts.template_engine import (
+    save_knowledge_html, save_test, save_graph_html, save_combined_html,
+)
+from scripts.slide_renderer import build_chapter_slides
+from scripts.knowledge_graph import skeleton_to_graph_tree
 
-# 知识清单：HTML body 直接传入（引擎自动加 H1 + 目录）
-body = '<h2>一、序列建模基础</h2>\n<h3>1.1 什么是序列数据</h3>\n<p>...</p>'
-save_knowledge_html(body, '知识清单.html', '第15章 序列生成模型')
+# Knowledge guide — pass HTML body directly (engine adds H1 + TOC)
+body = '<h2>1. Sequence Modeling</h2>\n<h3>1.1 What is Sequence Data</h3>\n<p>...</p>'
+save_knowledge_html(body, 'knowledge.html', 'Chapter 15')
 
-# 交互式测试：题目列表直接传入
+# Original-PPT cross-reference rail (renders PDF pages, embeds them as base64)
+slides = build_chapter_slides(pdf_paths, '.epa_work/_slides',
+                              density='key', skeleton=skeleton, chapter_label='Ch15')
+save_knowledge_html(body, 'knowledge.html', 'Chapter 15', slides=slides, kcs=kcs)
+
+# Interactive quiz — pass question data, get a self-grading page
 questions = [
     {"type": "choice", "points": 2,
-     "question": "语言模型的核心功能是什么？",
-     "options": ["翻译", "评估句子概率", "分词", "识别物体"],
-     "answer": 1, "explanation": "语言模型计算词序列概率...",
-     "pitfall": "注意区分语言模型和机器翻译"},
+     "question": "What is the core function of a language model?",
+     "options": ["Translation", "Estimating sentence probability",
+                 "Tokenization", "Object recognition"],
+     "answer": 1,
+     "explanation": "A language model computes P(w1,...,wT)...",
+     "pitfall": "Don't confuse language models with translation systems."},
 ]
-save_test(questions, '章节测试.html', '第15章', '满分 100 分', duration_minutes=30)
+save_test(questions, 'quiz.html', 'Chapter 15', '100 points', duration_minutes=30)
+
+# Combined page — notes + quiz in one file with top tabs
+save_combined_html(body, questions, 'chapter15.html', 'Chapter 15',
+                   slides=slides, kcs=kcs, subtitle='28 questions')
+
+# Knowledge graph — convert skeleton to interactive DAG visualization
+tree = skeleton_to_graph_tree(skeleton)
+save_graph_html(tree, 'graph.html', tree['title'])
 ```
 
-### 项目结构
+### Project Structure
 
 ```
 EPA/
-├── SKILL.md                    # /exampass 入口
-├── exampass-final.md           # /exampass-final 入口
-├── scripts/
-│   ├── scanner.py              # 递归扫描与分组
-│   ├── extractor.py            # 统一提取调度（PPTX/DOCX/PDF）
-│   ├── extract_pptx.py         # PPTX 提取（文字+表格+图片）
-│   ├── extract_docx.py         # DOCX 提取
-│   ├── extract_pdf.py          # PDF 提取
-│   ├── image_extractor.py      # 图片提取（供 Claude 多模态分析）
-│   ├── template_engine.py      # HTML 模板引擎
-│   ├── html_generator.py       # 快速生成器
-│   ├── generate_cached.py      # 缓存加速（二次运行秒出）
-│   ├── run_exampass.py         # 单脚本提取入口
-│   ├── knowledge_analyzer.py   # 知识清单分析 prompt
-│   ├── test_generator.py       # 测试题生成 prompt
-│   ├── exam_generator.py       # 期末试卷 prompt
-│   ├── web_research.py         # 网络调研
-│   └── utils.py                # 通用工具
-├── templates/
-│   ├── base.css                # 共享样式（暖色纸张、双色标注）
-│   ├── test.css                # 交互测试样式
-│   ├── page_template.html      # HTML 页面模板
-│   ├── test_js_template.js     # 测试页 JS 模板
-│   └── test_labels.json        # 中文标签配置
-├── tests/                      # 102 个测试用例
+├── SKILL.md                    # /exampass entry point (command routing)
+├── agents/                     # Sub-agent cards (methodology + prompt)
+│   ├── skeleton-agent.md       # Knowledge architect — builds chapter→KC DAG
+│   ├── notes-agent.md          # Note writer — Hook→TL;DR→…→self-check arc
+│   ├── item-agent.md           # Question writer — subject-aware question types
+│   ├── reviewer-agent.md       # Content reviewer — correctness & completeness
+│   └── solver-agent.md         # Exam solver — two-pass verification
+├── scripts/                    # Core Python modules
+│   ├── run_exampass.py         # Per-chapter extraction entry
+│   ├── scanner.py              # Recursive scanning & grouping
+│   ├── extractor.py            # Unified extraction dispatcher
+│   ├── extract_pptx.py         # PPTX extraction
+│   ├── extract_docx.py         # DOCX extraction
+│   ├── extract_pdf.py          # PDF extraction
+│   ├── image_extractor.py      # Embedded-image extraction for multimodal analysis
+│   ├── ocr_backend.py          # OCR fallback for non-multimodal models
+│   ├── template_engine.py      # HTML engine (knowledge, test, graph, combined page)
+│   ├── slide_renderer.py       # Renders full PDF pages for the PPT cross-reference rail
+│   ├── knowledge_graph.py      # Skeleton-to-graph-tree converter (+ fallback)
+│   ├── html_generator.py       # Fast generator
+│   ├── generate_cached.py      # Cache-based instant re-runs
+│   ├── knowledge_analyzer.py   # Knowledge list prompt builder
+│   ├── test_generator.py       # Quiz generation prompt builder
+│   ├── exam_generator.py       # Final exam prompt builder
+│   ├── web_research.py         # Web research
+│   └── utils.py                # Shared utilities
+├── templates/                  # CSS, JS & HTML templates
+│   ├── base.css                # Shared styles (warm paper, dual-color, code panel)
+│   ├── test.css                # Interactive quiz styles
+│   ├── graph.css               # Knowledge graph styles (tree layout)
+│   ├── graph.js                # Graph renderer (dashed deps, tooltips, note cards)
+│   ├── page_template.html      # HTML page shell
+│   ├── graph_template.html     # Graph HTML shell
+│   ├── test_js_template.js     # Quiz JS template
+│   └── test_labels.json        # Chinese UI labels
+├── tests/                      # 146 test cases
 └── requirements.txt
 ```
 
-### 贡献者
+### v2.0 Changelog
 
-- 开发与维护：[@WUBING2023](https://github.com/WUBING2023)
-- 启发性贡献：yaxing@cvc.uab.es
-- 测试：[@YeMoonlight](https://github.com/YeMoonlight)
-- 测试：[@Yuzhihan-zyr](https://github.com/Yuzhihan-zyr)
+**New features**
+- **Original-PPT cross-reference rail** — `slide_renderer.py` renders whole PDF pages (`get_pixmap`) and pins them, with their original text (collapsible), beside each note; base64-embedded so the HTML stays a single shareable file. Density is selectable (`full` / `key` / `none`). Headings auto-get `[页N]` chips that scroll the rail to the matching slide.
+- **Combined page** — `save_combined_html` puts the knowledge list and the interactive quiz in one file with top tabs (📖 Notes | 📝 Quiz).
+- **Self-test answers** — every in-note checkpoint now carries a collapsible reference answer (ask-then-reveal, active recall).
+- **`mock` command** — generate a fresh exam that imitates a real past paper (`--ref`) or the course's inferred exam style.
+- **Pedagogy upgrade** — notes follow a Hook → TL;DR → Why → What → How → self-check arc for "get it in one read."
+- **2× faster pipeline** — streaming per-chapter review/feedback/revise instead of waiting for every chapter; cache-skip of unchanged chapters.
+- **Graph** — non-agent fallback (so Codex users get a real graph, not cards), draggable left/right split, mobile layout.
+- **Code styling** — modern monospace stack + dark code panel for pseudocode/arrays.
 
-### 许可证
+**Robustness fixes (all verified with real-browser Playwright screenshots)**
+- A raw `<` in question text (e.g. `low<high`) was parsed as an unclosed tag that swallowed every later question — now stray `<` is escaped while real tags are preserved.
+- Notes emitted as full dark-themed HTML documents leaked their `<style>` and broke the page — now stripped to the body fragment.
+- Long display formulas no longer overflow the column / the slide rail (auto-fit + scroll).
+- Mobile horizontal-overflow, collapsed slide cards, and quiz cards rendering at 0 height (MathJax-in-hidden-panel) all fixed.
 
-本软件采用 **Creative Commons BY-NC 4.0** 许可证。
+### Contributors
 
-- 允许自由使用、修改、再分发（需署名）
-- **禁止商业用途**
+- Development & Maintenance: [@WUBING2023](https://github.com/WUBING2023)
+- Inspirational Contribution: yaxing@cvc.uab.es
+- Testing: [@YeMoonlight](https://github.com/YeMoonlight)
+- Testing: [@Yuzhihan-zyr](https://github.com/Yuzhihan-zyr)
 
-完整条款见 [LICENSE](./LICENSE)。
+### License
+
+[CC BY-NC 4.0](./LICENSE) — free to use, modify, and share for non-commercial purposes. Commercial use requires a separate license.
 
 Copyright (c) 2025 ExamPass Assistant Contributors
