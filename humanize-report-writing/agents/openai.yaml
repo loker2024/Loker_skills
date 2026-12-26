@@ -1,4 +1,4 @@
 interface:
   display_name: "Humanize Report Writing"
-  short_description: "面向实验报告和课程文档的自然化润色、保真改写与去AI腔处理"
-  default_prompt: "Use $humanize-report-writing to polish this lab report so it reads naturally and keeps the original meaning."
+  short_description: "按词、句、结构、立场四层改写实验报告与课程文档，去 AI 腔且不编造"
+  default_prompt: "Use $humanize-report-writing to humanize this lab report: diagnose where it reads too smooth, rewrite through the structure layer, and list what only I can supply."

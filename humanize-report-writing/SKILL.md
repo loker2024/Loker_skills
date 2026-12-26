@@ -1,66 +1,117 @@
 ---
 name: humanize-report-writing
-description: Polish and humanize Chinese lab reports, experiment summaries, coursework documents, Markdown/DOCX text, and academic or technical writing. Use when asked to 润色实验报告/文档, 去除 AI 味/AI 腔/机器味, 降低 AIGC 痕迹, make writing more natural, less generic, more teacher-readable, or closer to a student's own voice while preserving meaning, data, formulas, citations, and structure.
+description: Polish and humanize Chinese lab reports, experiment summaries, coursework documents, and Markdown/DOCX academic or technical writing. Use when asked to 润色实验报告/文档, 去除 AI 味/AI 腔/机器味, 降低 AIGC 痕迹, 把模板化文字改得像人写的, make writing more natural, less generic, more teacher-readable, or closer to a student's own voice. Rewrites at four layers — wording, sentence, structure, stance — and hands stance-level gaps back to the author instead of inventing them. Preserves meaning, data, formulas, citations, and required structure.
 ---
 
 # Humanize Report Writing
 
-## Overview
+## 核心判断
 
-Use this skill to revise reports so they read like careful student or professional writing rather than generic generated text. Preserve the document's factual content and academic seriousness; the goal is naturalness and specificity, not casualization.
+文档像机器写的，通常不是因为它用了哪些词，而是因为它**太顺了**。
 
-## Workflow
+人写东西有摩擦：想不清的地方会卡住，懒得写的地方会省略，不同意的地方会直说，写到一半会回头改。这些摩擦留在纸面上，就是详略不均、句子半截、突然插一句私人判断。AI 没有摩擦——每一步都取概率最高的词，整篇落在最平滑的那条轨迹上，于是每段都收口、每点都覆盖、每处判断都四平八稳。
 
-1. Identify the target text, file type, audience, and required output format. If the user gives a file, preserve the original by default and write a new copy unless they explicitly ask for in-place edits.
-2. Read enough surrounding context to understand the experiment, method, data, results, and course requirements before rewriting. Do not polish isolated sentences in a way that conflicts with the full report.
-3. Keep hard facts unchanged: data, units, formulas, experimental steps, citations, figure/table numbers, conclusions supported by results, and required headings.
-4. Remove AI-flavored phrasing by replacing generic claims with document-grounded wording, varying sentence rhythm, and cutting inflated transitions.
-5. Return either the revised file path or the polished text. Include a short change note only when useful; do not over-explain the editing philosophy.
+所以去 AI 味不是换词，是**重新在文本里制造摩擦**。判断改得对不对，只有一个问题：读完能不能指出，作者在哪句话上有立场、在哪句话上其实没想清楚？
 
-## Humanizing Rules
+## 四层
 
-Prefer concrete, report-specific phrasing:
+| 层 | 典型痕迹 | 规则能解决吗 |
+| --- | --- | --- |
+| 1 词 | 此外 / 值得注意的是 / 不是…而是 / —— / 满屏加粗 / 最…、至关重要 | 能，但只改这层等于没改 |
+| 2 句 | 每段都以总结句收口；句子语法过于完整 | 能，效果有限 |
+| 3 结构 | 每节同构；元话语；替读者预判所有边界 | 不能，必须重排 |
+| 4 立场 | 没有「我」，没有「我不确定」，没有「我不同意」，没有代价 | 不能，只能由作者提供 |
 
-- Replace broad claims like "具有重要意义" with the actual purpose, measurement, or observation from the report.
-- Replace "通过本次实验, 我深刻认识到" with a specific learning point, difficulty, error source, or implementation detail.
-- Replace repeated "首先、其次、最后" chains with natural paragraph flow.
-- Replace "显著提高、充分体现、有效验证、具有较高的准确性" with measured results or restrained wording.
-- Keep appropriate first-person reflection when the report requires "心得体会", but avoid exaggerated emotion.
-- Let limitations remain visible when supported by the experiment, such as measurement error, sample size, calibration, implementation constraints, or unstable observations.
+只改到第 1、2 层就交付，是把化妆当治病。默认目标至少到第 3 层；第 4 层不代劳，见下文。
 
-Avoid common AI texture:
+## 工作流程
 
-- Symmetric paragraph templates where every section has the same rhythm.
-- Empty summary sentences that restate the title without adding information.
-- Excessive "不仅...而且...", "综上所述", "由此可见", "可以看出" transitions.
-- Grand conclusions unsupported by data.
-- Over-polished academic diction that a student would not naturally write.
-- Invented details added only to make the writing sound richer.
+1. 确认对象、文体、读者、交付位置。给文件就另存副本（默认后缀 `_润色版`），除非明确要求原地改。
+2. 通读够用的上下文：实验做了什么、数据长什么样、老师要求哪些章节。不要孤立润色单句，那样容易跟全文结论打架。
+3. **先诊断，再动手**。跳过诊断直接改写，产出通常只是换了一套同义词。
+4. 按层推进，从深到浅：先决定哪些段落该删、该并、该换顺序，再处理句子，最后才清词。
+5. 交付时三五句话说明改了哪几层、哪里请作者补。不要附长篇编辑说明。
 
-## Editing Depth
+顺序很重要：先清词再想结构，等于给一个本不该存在的段落抛光。
 
-Choose the lightest edit that satisfies the request:
+## 诊断
 
-- Light polish: fix awkward wording, punctuation, paragraph flow, and obvious AI phrases.
-- Humanize: rewrite generic sections into more specific, natural prose while preserving structure.
-- Deep revision: reorganize paragraphs, merge repetitive sections, strengthen logic, and flag missing evidence instead of inventing it.
+通读一遍，只找「过度顺滑」的地方。四个信号，命中两三个就值得动手：
 
-When the user asks to "去 AI 味", default to Humanize unless the document is already strong and only needs light polish.
+- **每段都能顺利接到下一段。** 真实的写作有跳跃，因为作者脑子跳了。
+- **每段最后一句都在总结本段。** 人在段落结尾常常是戛然而止的。
+- **所有可能被追问的地方，作者都提前回答了。** 这是「全面性」偏好，不是严谨。
+- **找不到一句可以被反驳的话。** 全是对的，所以全是空的。
+- **数一数「课件 / 资料 / 文档 / 原文」出现了多少次。** 每千字超过两三次，说明这篇的主语是来源，不是知识——作者在当转述员，不在记东西。
 
-## File Handling
+命中的段落要标出来，并注明落在第几层。诊断结论必须落到具体段落，不要写成「整体偏 AI 风」。
 
-For Markdown or plain text, produce a new file next to the source with a clear suffix such as `_润色版` unless the user specifies a target path.
+## 分层改写
 
-For DOCX, preserve formatting where possible. If the documents skill is available and the task requires Word rendering or comments, use it together with this skill.
+### 第 1 层：词
 
-For PDF input, extract or convert text first when possible. If the PDF is a source reference rather than the editable report, use it only to verify facts and terminology.
+清词是必要动作，不是成果。按功能删，不要按黑名单删：
 
-## Output Standards
+- **装饰性连接词直接删**：此外、值得注意的是、总的来说、综上所述、由此可见、不难看出、换言之。删完读一遍——逻辑断了说明本来就没逻辑，那要补的是论证，不是连接词。
+- **对偶句限量**：不是 A 而是 B、不仅…而且…、既…又…。一篇留一两处，其余改直陈。
+- **破折号当标点，不当节奏器**。中文的 —— 用于转折或补充，一段里出现两次以上，多半是拿它代替思考。
+- **加粗是索引，不是喇叭**。两三个字的术语、十字以内的短判断，加粗能帮读者定位；整句、半个分句加粗，是在喊话，喊多了没人听。把加粗清到个位数是另一种过度反应——技术笔记每千字三到五处是正常密度，清太干净，文章就失去可扫读性，读者反而更累。
+- **删评级词**：最该、最关键、最锋利、至关重要、核心、深刻、全面。这些词在替读者下判断，而判断该由内容本身给出。
+- **删空心形容词**：显著、充分、有效、较高、极大。换成具体数值或具体现象。
 
-The revised result should:
+不做同义词轮换。「核心」改「关键」、「重要」改「关键」，一眼可见，信息熵一点没变。
 
-- Sound natural in Chinese academic/coursework style.
-- Keep the author's original meaning and viewpoint.
-- Preserve section requirements from the assignment or teacher.
-- Avoid fabricated data, sources, screenshots, procedures, or personal experience.
-- Be specific enough that it appears written from the actual experiment, not from a generic template.
+### 第 2 层：句
+
+- 允许一句一段。
+- 允许一个段落只有一句话，甚至只有三个字：「没看懂。」
+- 允许段落结尾不总结。把「综上，该方法在本实验中表现良好」整句删掉，读者不会因此不知道结论。
+- 拆名词化堆叠和被动句：「对参数进行了调整」→「调了参数」；「结果表明」→ 直接给结果。
+
+不要为了「制造节奏」硬塞短句，短句用错地方比长句更假。节奏来自**详略**——在乎的地方写细，不在乎的地方一句带过。
+
+### 第 3 层：结构
+
+规则在这里失效，只能重排。四个动作：
+
+- **打散同构。** 每节都是「概念—例子—小结」时，挑最不重要的一节拆掉这个骨架。跨文档同构比单篇内同构更明显：同一个人的十篇笔记长成一模一样，那一定是模板。
+- **删元话语。**「这是本文最该记住的一点」「值得注意的是」「这里需要特别说明」——都是作者在替读者标注重点，而重点应该由位置和篇幅决定。
+- **不替读者预判所有边界。** 只写自己真踩过的坑；想象出来的边界条件会稀释真实的发现。
+- **允许不完整。** 报告不能缺章节，但可以有一节写得很短，可以有一个问题明确标为未解决。
+
+报告类文本的硬结构（目的/原理/步骤/结果/讨论）通常对应评分点，不要为了去味去动它。人味落在**讨论**和**误差分析**上——那本来就是该有判断的地方。把这两节写实，比在「实验目的」里加口语有效得多。
+
+### 第 4 层：立场
+
+这一层不能代劳，只能标出来交还给作者。改写时遇到下列空缺，**不要编，标记出来**：
+
+- 预期与实际的差距（「我原以为 X，结果是 Y」）
+- 卡住的地方（「这一步调了很久，最后发现是 Z」）
+- 不确定的判断（「我不确定这是不是必要条件，但在这个数据集上它确实成立」）
+- 不同意的结论（「课件这里写成 O，我按 Ω 理解」）
+
+**换主语。** 把「课件说 X」「资料显示 Y」改成直接说 X、Y。只在三种情况下保留来源作主语：来源本身有错或与你的理解冲突、来源的措辞排版值得评论、需要标页码定位。转述腔是最隐蔽的一种「没有人」——句子从头到尾都在说别人的话，读者读到的是一份读书报告，不是一个学会的人。
+
+交付时整理成一页「待作者补充」清单，每条指明位置和需要回答的问题。这是本技能最重要的输出之一：**把只有作者知道的东西明确退回给作者，而不是用合理的猜测填满。**
+
+## 硬底线
+
+- 不改数据、单位、公式、实验步骤、图表编号、引用。
+- 不加原文没有的经历、数据、引用、截图、个人感受。
+- 不为「像人」而降格：口语、网络梗、emoji、感叹号都不是人味，是另一种模板。
+- 不删作者自己的判断去换流畅。判断比流畅重要。
+
+改完回头核一遍：原来的数字、术语、图表编号是否一个不少，原来的结论是否还成立。这是核对，不是评分——不给自己打分，也不设「必须删掉多少处」的目标。
+
+## 反模式
+
+- **不以任何检测器或指标为目标。** 追指标会收敛到指标上，产出和别的去 AI 工具一模一样，那就成了新的一种 AI 味。
+- **不把「改了多少处」当成果。** 改动比例跟去味效果无关；改一句关键判断，胜过改五十个连接词。
+- **不改完即交付。** 必须重读一遍，只找一件事：还有哪一段读起来像在完成任务。
+
+## 输出
+
+- Markdown / 纯文本：另存 `_润色版`，除非指定路径。
+- DOCX：尽量保留原格式；需要渲染或批注时配合文档技能。
+- PDF 输入：先抽取文本；若 PDF 只是参考资料，只用它核对事实和术语。
+- 交付内容：改写后的文件或文本 + 三五句改动说明 + 「待作者补充」清单（如有）。
