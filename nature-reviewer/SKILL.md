@@ -11,8 +11,9 @@ description: >-
   word "Nature", such as getting a mock peer review for any journal, critiquing a draft as a
   reviewer would, assessing novelty/rigor before submission, and Chinese phrasings like
   审稿人视角、模拟审稿、预审、帮我审一下论文、投稿前自审、审稿意见模拟、找论文问题.
-version: 0.1.0
-status: Draft
+metadata:
+  version: 0.1.0
+  status: Draft
 ---
 
 # Nature Reviewer Assessment Skill

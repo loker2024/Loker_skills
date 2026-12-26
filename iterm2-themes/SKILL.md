@@ -1,7 +1,8 @@
 ---
 name: iterm2-themes
 description: 为 iTerm2 生成、校验、预览配色方案。当用户说「给 iTerm 换配色」「做几套终端配色」「这个配色能不能看清」「iTerm 主题 / 配色 / 颜色方案」时使用。覆盖 plist 结构解析、内置默认模板 diff、WCAG 对比度校验、CIE76 色差去重、保色相明度自动修正、headless 渲染验证、一键写回 profile。
-agent_created: true
+metadata:
+  agent_created: true
 ---
 
 # iTerm2 配色方案工坊

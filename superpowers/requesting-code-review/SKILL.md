@@ -1,9 +1,9 @@
 ---
 name: requesting-code-review
-description: 完成任务、实现重要功能或合并前使用，用于验证工作成果是否符合要求
-version: "1.0.0"
+description: 需要独立代码审查或用户明确要求复核时使用，准备需求、差异、测试证据和审查范围。
 license: MIT
 metadata:
+  version: "1.0.0"
   hermes:
     tags: [code-review]
 ---
@@ -16,7 +16,7 @@ metadata:
 
 ## 何时请求审查
 
-**必须审查：**
+**适合独立审查的场景（按当前授权委派，不擅自对外发送）：**
 - 子代理驱动开发中每个任务完成后
 - 完成重要功能后
 - 合并到 main 之前

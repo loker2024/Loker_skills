@@ -10,9 +10,10 @@ description: >-
   the word "Nature", such as replying to reviewers for any journal, writing a rebuttal/response
   letter, handling revision comments, and Chinese phrasings like 回复审稿人、审稿回复、返修、
   修改稿回复、写rebuttal、回应审稿意见、应对审稿.
-version: 1.0.0
-status: Beta
-author: Community contribution, refactored into static/dynamic layers
+metadata:
+  version: 1.0.0
+  status: Beta
+  author: Community contribution, refactored into static/dynamic layers
 ---
 
 # Nature Reviewer Response — Router

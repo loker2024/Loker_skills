@@ -1,6 +1,6 @@
 ---
 name: paper-fast-understanding
-description: Fast understanding workflow for AI and machine learning papers. Use when the user provides or asks to analyze a paper PDF, arXiv/DOI/publisher link, project page, code repository, or asks for 快速读懂论文, 论文速读, AI论文理解, paper reading, paper summary with methods, formulas, experiments, reviewer critique, or reproduction guidance. Default to conclusions first, then explain background, method, formulas, figures, experiments, limitations, and reproducibility details.
+description: Use for 快速读懂 AI 论文、论文速读、方法与实验概括、复现评估 or focused critique of an AI/ML paper. Full translation and side-by-side close reading belong to nature-reader.
 ---
 
 # AI Paper Fast Understanding

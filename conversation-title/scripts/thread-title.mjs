@@ -42,10 +42,15 @@ try {
   const result = await requestAppServer(method, params);
   if (readCreatedAt) {
     const createdAt = result?.thread?.createdAt;
-    if (!Number.isInteger(createdAt) || createdAt <= 0) {
+    if (!Number.isSafeInteger(createdAt) || createdAt <= 0) {
       throw new Error("App Server returned no valid createdAt for this thread");
     }
-    process.stdout.write(`${JSON.stringify({ threadId, createdAt })}\n`);
+    // App Server versions may return Unix seconds or milliseconds.
+    const createdAtMs = createdAt < 1e11 ? createdAt * 1000 : createdAt;
+    const date = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(createdAtMs).replaceAll("-", "");
+    process.stdout.write(`${JSON.stringify({ threadId, createdAt, createdAtMs, date })}\n`);
   } else {
     process.stdout.write(`${JSON.stringify({ threadId, name })}\n`);
   }

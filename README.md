@@ -1,15 +1,15 @@
 # Loker Skills
 
-This repository stores the custom Codex skills installed under:
+Custom Codex skills live in `~/.codex/skills`. Keep system-managed `.system/`, temporary files and local credentials out of Git.
 
-`/Users/tujiajun/.codex/skills`
-
-System-managed skills in `.system/` are intentionally ignored. When adding or updating custom skills, commit and push changes from this directory:
+Before an authorized sync, verify the remote and inspect both sides of the branch. If they diverge, protect local changes and reconcile the differences before pushing. Never force-push over remote work.
 
 ```sh
-cd /Users/tujiajun/.codex/skills
-git status
-git add .
-git commit -m "Sync custom skills"
-git push
+cd "$HOME/.codex/skills"
+git remote -v
+git fetch origin
+git status -sb
+git log --left-right --oneline HEAD...origin/main
 ```
+
+Stage only the intended paths with `git add -- <paths>`. Check `git diff --cached --stat` and `git diff --cached --check` before committing. Push with `git push origin main` and compare `git rev-parse HEAD` with `git ls-remote origin refs/heads/main`.

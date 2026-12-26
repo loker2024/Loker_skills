@@ -11,8 +11,9 @@ description: >-
   "Nature", such as searching for papers/literature, doing a literature review, verifying a
   citation, converting citation files, and Chinese phrasings like 文献检索、查文献、找文献、
   文献综述检索、查论文、引文核对、参考文献管理、文献去重.
-version: 2.0.0
-author: Community contribution, refactored into static/dynamic layers
+metadata:
+  version: 2.0.0
+  author: Community contribution, refactored into static/dynamic layers
 ---
 
 # Academic Search — Router

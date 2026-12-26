@@ -26,13 +26,13 @@ node "$HOME/.workbuddy/skills/conversation-title/scripts/session-title.mjs" --cr
 
 返回 `{ sessionId, cwd, createdAtMs, createdAt, date, currentTitle }`。`date` 已经是 Asia/Shanghai 时区下的 `YYYYMMDD`，直接用作标题前缀。不得用 `updated_at` 代替 `created_at` 推导日期。
 
-**Codex** — 从 `<conversation-title-context>` 读出 `thread-id`，再查创建时间：
+**Codex** — 从环境变量 `CODEX_THREAD_ID` 获取当前会话 ID，再查创建时间：
 
 ```bash
-node "${CODEX_HOME:-$HOME/.codex}/skills/conversation-title/scripts/thread-title.mjs" --thread-id <id> --created-at
+node "${CODEX_HOME:-$HOME/.codex}/skills/conversation-title/scripts/thread-title.mjs" --thread-id "$CODEX_THREAD_ID" --created-at
 ```
 
-返回的 `createdAt` 为毫秒时间戳，换算为 Asia/Shanghai 日期后使用。
+脚本保留原始 `createdAt`，识别 Unix 秒或毫秒，返回统一的 `createdAtMs` 和上海时区的 `date`（YYYYMMDD）。直接使用 `date`，不用更新时间或执行日期。
 
 ## 第三步：拟定标题
 
@@ -59,7 +59,7 @@ node "$HOME/.workbuddy/skills/conversation-title/scripts/session-title.mjs" --na
 **Codex**
 
 ```bash
-node "${CODEX_HOME:-$HOME/.codex}/skills/conversation-title/scripts/thread-title.mjs" --thread-id <id> --name '<标题>'
+node "${CODEX_HOME:-$HOME/.codex}/skills/conversation-title/scripts/thread-title.mjs" --thread-id "$CODEX_THREAD_ID" --name '<标题>'
 ```
 
 该脚本通过短生命周期的 stdio App Server 更新该 `thread-id` 的用户可见标题。

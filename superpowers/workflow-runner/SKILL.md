@@ -1,9 +1,9 @@
 ---
 name: workflow-runner
 description: "在 Claude Code / OpenClaw / Cursor 中直接运行 agency-orchestrator YAML 工作流——无需 API key，使用当前会话的 LLM 作为执行引擎。当用户提供 .yaml 工作流文件或要求多角色协作完成任务时触发。"
-version: "1.0.0"
 license: MIT
 metadata:
+  version: "1.0.0"
   hermes:
     tags: [execution, workflow]
 ---
@@ -107,7 +107,7 @@ steps:                             # 执行步骤
 [以该角色身份完成 task，使用角色的专业知识和沟通风格]
 ```
 
-**多步骤层（并行）**：使用 Agent 工具为每个步骤启动子代理。每个子代理的 prompt 必须包含：
+**多步骤层（并行）**：仅在允许分派且步骤互相独立时使用可用的子代理工具，否则按依赖顺序自行执行。每个子代理的 prompt 必须包含：
 - 角色文件的**完整文本内容**（不是路径——子代理可能无法读文件）
 - 渲染后的 task 文本
 - 指令："以上是你的角色定义，请以该角色身份完成以下任务，直接输出结果"

@@ -1,9 +1,9 @@
 ---
 name: subagent-driven-development
 description: 当在当前会话中执行包含独立任务的实现计划时使用
-version: "1.0.0"
 license: MIT
 metadata:
+  version: "1.0.0"
   hermes:
     tags: [agents, development]
 ---
@@ -113,7 +113,7 @@ digraph process {
 
 ## 准备
 
-确保工作发生在一个隔离的工作区里：用 superpowers:using-git-worktrees 创建一个，或者核实已有的那个。没有你人类伙伴的明确同意，绝不在 main/master 分支上开始实现。
+按需隔离各任务。下文的提交和分支集成步骤只适用于已获相应授权的任务。没有提交授权时，以文件差异、测试结果和审查记录交接，省去提交与 SHA 要求。
 
 会话记忆无法在上下文压缩（compaction）中存活。在真实会话里，丢失了位置的控制者曾重新分派整段已经完成的任务序列——这是观察到的最昂贵的失败。把进度记在一个账本文件里，而不只是记在待办里。
 
